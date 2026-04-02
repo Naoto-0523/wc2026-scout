@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WC2026 SCOUT</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+JP:wght@300;400;500;700&family=JetBrains+Mono:wght@400;700&display=swap');
+  :root{--bg:#0a0c0f;--surface:#111318;--surface2:#1a1e26;--border:rgba(255,255,255,0.07);--accent:#00e5a0;--accent2:#ff6b35;--accent3:#4d9fff;--text:#e8eaf0;--muted:#6b7280;--gold:#f59e0b;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;min-height:100vh;overflow-x:hidden;}
+
+  /* HEADER */
+  header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:100;gap:12px;flex-wrap:wrap;}
+  .logo{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:3px;color:var(--accent);white-space:nowrap;}
+  nav{display:flex;gap:2px;flex-wrap:wrap;}
+  nav button{background:transparent;border:none;color:var(--muted);font-family:'Noto Sans JP',sans-serif;font-size:12px;padding:7px 12px;border-radius:6px;cursor:pointer;transition:all 0.2s;font-weight:500;}
+  nav button:hover{background:var(--surface2);color:var(--text);}
+  nav button.active{background:var(--surface2);color:var(--accent);}
+  .lang-switcher{display:flex;gap:4px;flex-shrink:0;}
+  .lang-btn{background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-size:11px;padding:4px 9px;border-radius:4px;cursor:pointer;font-family:'JetBrains Mono',monospace;transition:all 0.15s;}
+  .lang-btn:hover{color:var(--text);}
+  .lang-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(0,229,160,0.08);}
+
+  /* LAYOUT */
+  main{padding:24px;max-width:1400px;margin:0 auto;}
+  .tab-content{display:none;}
+  .tab-content.active{display:block;animation:fadeIn 0.25s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px;}
+  .grid-main{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px;}
+
+  /* CARDS */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;}
+  .card-title{font-size:11px;font-weight:500;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+  .card-title::before{content:'';width:3px;height:13px;background:var(--accent);border-radius:2px;display:inline-block;}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;}
+  .stat-label{font-size:11px;color:var(--muted);font-weight:500;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px;}
+  .stat-value{font-family:'Bebas Neue',sans-serif;font-size:38px;line-height:1;margin-bottom:4px;}
+  .stat-value.green{color:var(--accent);}
+  .stat-value.orange{color:var(--accent2);}
+  .stat-value.blue{color:var(--accent3);}
+  .stat-sub{font-size:12px;color:var(--muted);}
+  .section-title{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:2px;margin-bottom:16px;}
+  .section-title span{color:var(--accent);}
+
+  /* TODAY MATCH */
+  .today-banner{background:linear-gradient(135deg,rgba(0,229,160,0.08) 0%,rgba(77,159,255,0.06) 100%);border:1px solid rgba(0,229,160,0.2);border-radius:14px;padding:20px 24px;margin-bottom:20px;}
+  .today-label{font-size:11px;font-weight:700;color:var(--accent);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:12px;}
+  .match-cards-row{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px;}
+  .match-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 18px;min-width:240px;flex-shrink:0;}
+  .match-card.live{border-color:var(--accent2);background:rgba(255,107,53,0.04);}
+  .match-meta{font-size:10px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;}
+  .live-badge{background:var(--accent2);color:#fff;font-size:9px;font-weight:700;padding:2px 7px;border-radius:99px;letter-spacing:0.08em;animation:pulse 1.5s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.6}}
+  .match-teams{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .match-team{text-align:center;flex:1;}
+  .match-flag{font-size:22px;display:block;margin-bottom:4px;}
+  .match-name{font-size:12px;font-weight:500;}
+  .match-score{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--text);text-align:center;min-width:50px;}
+  .match-time{font-size:11px;color:var(--muted);text-align:center;margin-top:6px;font-family:'JetBrains Mono',monospace;}
+
+  /* SCHEDULE TABLE */
+  .schedule-table{width:100%;border-collapse:collapse;}
+  .schedule-table th{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);}
+  .schedule-table td{padding:10px;border-bottom:1px solid var(--border);font-size:12px;}
+  .schedule-table tr:last-child td{border-bottom:none;}
+  .schedule-table tr:hover td{background:rgba(255,255,255,0.02);}
+  .schedule-date{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);}
+  .schedule-group{font-size:10px;font-weight:700;padding:2px 7px;border-radius:3px;background:rgba(0,229,160,0.1);color:var(--accent);}
+  .schedule-teams{font-weight:500;color:var(--text);}
+  .schedule-venue{font-size:11px;color:var(--muted);}
+  .today-row td{background:rgba(0,229,160,0.04);}
+
+  /* STANDINGS */
+  .standings-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  .standing-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .standing-header{background:var(--surface2);padding:10px 14px;font-size:11px;font-weight:700;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;}
+  .standing-table{width:100%;border-collapse:collapse;}
+  .standing-table th{font-size:9px;color:var(--muted);text-transform:uppercase;padding:6px 8px;text-align:center;border-bottom:1px solid var(--border);}
+  .standing-table th:first-child{text-align:left;}
+  .standing-table td{padding:8px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:12px;text-align:center;}
+  .standing-table td:first-child{text-align:left;display:flex;align-items:center;gap:6px;}
+  .standing-table tr:last-child td{border-bottom:none;}
+  .pos-badge{font-family:'JetBrains Mono',monospace;font-size:10px;width:16px;color:var(--muted);}
+  .pos-badge.q{color:var(--accent);}
+  .result-dot{width:7px;height:7px;border-radius:50%;display:inline-block;}
+  .r-w{background:var(--accent);}
+  .r-d{background:var(--muted);}
+  .r-l{background:var(--accent2);}
+  .pts{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--accent);}
+  .qualify-line{border-top:2px solid rgba(0,229,160,0.3)!important;}
+
+  /* PLAYERS */
+  .player-table{width:100%;border-collapse:collapse;}
+  .player-table th{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);}
+  .player-table td{padding:11px 10px;border-bottom:1px solid var(--border);font-size:13px;}
+  .player-table tr:last-child td{border-bottom:none;}
+  .player-table tr:hover td{background:rgba(255,255,255,0.02);}
+  .badge{display:inline-block;font-size:10px;font-family:'JetBrains Mono',monospace;padding:2px 7px;border-radius:4px;font-weight:700;}
+  .badge-fw{background:rgba(255,107,53,0.15);color:var(--accent2);}
+  .badge-mf{background:rgba(0,229,160,0.12);color:var(--accent);}
+  .badge-df{background:rgba(77,159,255,0.12);color:var(--accent3);}
+  .badge-gk{background:rgba(245,158,11,0.12);color:var(--gold);}
+  .stat-pill{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;}
+  .high{color:var(--accent);}
+  .mid{color:var(--text);}
+  .low{color:var(--muted);}
+
+  /* FILTER ROW */
+  .filter-row{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+  .filter-btn{background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--muted);font-family:'Noto Sans JP',sans-serif;font-size:11px;padding:5px 12px;cursor:pointer;transition:all 0.2s;}
+  .filter-btn:hover{color:var(--text);}
+  .filter-btn.active{background:rgba(0,229,160,0.1);border-color:var(--accent);color:var(--accent);}
+
+  /* GROUP SELECTOR */
+  .group-section{margin-bottom:14px;}
+  .group-label-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
+  .group-label{font-size:11px;font-weight:700;color:var(--accent);letter-spacing:0.1em;padding:3px 9px;background:rgba(0,229,160,0.08);border-radius:4px;}
+  .select-all-btn{font-size:11px;color:var(--accent);background:rgba(0,229,160,0.06);border:1px solid rgba(0,229,160,0.15);border-radius:4px;padding:2px 9px;cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:all 0.15s;}
+  .select-all-btn:hover{background:rgba(0,229,160,0.14);}
+  .country-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:4px;}
+  .country-btn{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 6px;cursor:pointer;text-align:center;transition:all 0.2s;color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:11px;}
+  .country-btn .flag{font-size:18px;display:block;margin-bottom:3px;}
+  .s0{border-color:var(--accent);background:rgba(0,229,160,0.08);color:var(--accent);}
+  .s1{border-color:var(--accent2);background:rgba(255,107,53,0.08);color:var(--accent2);}
+  .s2{border-color:var(--accent3);background:rgba(77,159,255,0.08);color:var(--accent3);}
+  .s3{border-color:var(--gold);background:rgba(245,158,11,0.08);color:var(--gold);}
+  .selection-hint{font-size:12px;color:var(--muted);margin-bottom:12px;min-height:18px;}
+
+  /* HEATMAP */
+  .heatmap-container{background:#0d1117;border-radius:8px;padding:12px;}
+  .pitch-svg{width:100%;}
+  .chart-wrap{position:relative;height:200px;}
+
+  /* HISTORY */
+  .timeline{position:relative;padding-left:18px;}
+  .timeline::before{content:'';position:absolute;left:5px;top:0;bottom:0;width:1px;background:var(--border);}
+  .timeline-item{position:relative;margin-bottom:14px;}
+  .timeline-item::before{content:'';position:absolute;left:-15px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--surface2);border:2px solid var(--accent);}
+  .timeline-year{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent);font-weight:700;margin-bottom:1px;}
+  .timeline-result{font-size:13px;color:var(--text);font-weight:500;}
+  .timeline-detail{font-size:11px;color:var(--muted);}
+
+  /* RANK */
+  .rank-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);}
+  .rank-item:last-child{border-bottom:none;}
+  .rank-num{font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--muted);width:26px;text-align:center;}
+  .rank-num.top{color:var(--gold);}
+  .rank-val{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--accent);}
+
+  @media(max-width:900px){
+    .grid-3,.standings-grid{grid-template-columns:1fr 1fr;}
+    .grid-main{grid-template-columns:1fr;}
+    .country-grid{grid-template-columns:repeat(3,1fr);}
+    main{padding:12px;}
+    header{padding:0 12px;height:auto;padding-top:8px;padding-bottom:8px;}
+    nav button{font-size:11px;padding:5px 9px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">WC2026 SCOUT</div>
+  <nav>
+    <button class="active" onclick="switchTab('home',this)" data-i18n="nav_home">ホーム</button>
+    <button onclick="switchTab('players',this)" data-i18n="nav_players">選手Stats</button>
+    <button onclick="switchTab('standings',this)" data-i18n="nav_standings">大会成績</button>
+    <button onclick="switchTab('teams',this)" data-i18n="nav_teams">チーム比較</button>
+    <button onclick="switchTab('heatmap',this)" data-i18n="nav_heatmap">プレースタイル</button>
+    <button onclick="switchTab('history',this)" data-i18n="nav_history">W杯の歴史</button>
+  </nav>
+  <div class="lang-switcher">
+    <button class="lang-btn active" onclick="setLang('ja',this)">JA</button>
+    <button class="lang-btn" onclick="setLang('en',this)">EN</button>
+    <button class="lang-btn" onclick="setLang('es',this)">ES</button>
+    <button class="lang-btn" onclick="setLang('fr',this)">FR</button>
+    <button class="lang-btn" onclick="setLang('pt',this)">PT</button>
+  </div>
+</header>
+
+<main>
+
+<!-- HOME -->
+<div class="tab-content active" id="tab-home">
+  <div class="today-banner">
+    <div class="today-label" data-i18n="today_matches">今日の試合 — 2026年6月11日</div>
+    <div class="match-cards-row" id="todayMatches"></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title" data-i18n="schedule_title">大会日程</div>
+      <div class="filter-row" id="scheduleFilter"></div>
+      <table class="schedule-table">
+        <thead><tr>
+          <th data-i18n="th_date">日付</th>
+          <th data-i18n="th_group">G</th>
+          <th data-i18n="th_match">試合</th>
+          <th data-i18n="th_venue">会場</th>
+        </tr></thead>
+        <tbody id="scheduleTbody"></tbody>
+      </table>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-title" data-i18n="tournament_info">大会情報</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="stat-card"><div class="stat-label" data-i18n="info_teams">参加国</div><div class="stat-value green">48</div><div class="stat-sub" data-i18n="info_teams_sub">過去最大規模</div></div>
+          <div class="stat-card"><div class="stat-label" data-i18n="info_matches">総試合数</div><div class="stat-value blue">104</div><div class="stat-sub" data-i18n="info_matches_sub">6月11日〜7月19日</div></div>
+          <div class="stat-card"><div class="stat-label" data-i18n="info_venues">会場数</div><div class="stat-value orange">16</div><div class="stat-sub" data-i18n="info_venues_sub">USA/CAN/MEX</div></div>
+          <div class="stat-card"><div class="stat-label" data-i18n="info_groups">グループ数</div><div class="stat-value green">12</div><div class="stat-sub" data-i18n="info_groups_sub">各4チーム</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title" data-i18n="top_scorers_title">得点ランキング</div>
+        <div id="topScorers"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PLAYERS -->
+<div class="tab-content" id="tab-players">
+  <div class="section-title" data-i18n="players_title">選手<span>Stats</span></div>
+  <div class="grid-3">
+    <div class="stat-card"><div class="stat-label" data-i18n="stat_total_goals">総ゴール(2022)</div><div class="stat-value green">172</div><div class="stat-sub" data-i18n="stat_total_goals_sub">64試合 平均2.69点</div></div>
+    <div class="stat-card"><div class="stat-label" data-i18n="stat_top_scorer">最多得点(2022)</div><div class="stat-value orange">8</div><div class="stat-sub">エムバペ(FRA)</div></div>
+    <div class="stat-card"><div class="stat-label" data-i18n="stat_registered">登録選手(2026予定)</div><div class="stat-value blue">832</div><div class="stat-sub" data-i18n="stat_registered_sub">32ヶ国×26名</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title" data-i18n="player_rankings">注目選手ランキング</div>
+    <div class="filter-row" id="playerNationFilter"></div>
+    <div class="filter-row" id="playerPosFilter"></div>
+    <table class="player-table">
+      <thead><tr>
+        <th>#</th><th data-i18n="th_player">選手名</th><th>POS</th>
+        <th data-i18n="th_age">年齢</th><th>G</th><th>A</th>
+        <th data-i18n="th_apps">出場</th><th data-i18n="th_rating">評価</th>
+      </tr></thead>
+      <tbody id="playerTbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- STANDINGS -->
+<div class="tab-content" id="tab-standings">
+  <div class="section-title" data-i18n="standings_title">大会<span>成績</span></div>
+  <div class="filter-row" id="standingsGroupFilter"></div>
+  <div class="standings-grid" id="standingsGrid"></div>
+</div>
+
+<!-- TEAMS -->
+<div class="tab-content" id="tab-teams">
+  <div class="section-title" data-i18n="teams_title">チーム<span>比較</span></div>
+  <div class="card" style="margin-bottom:16px;">
+    <div class="selection-hint" id="selectionHint"></div>
+    <div id="teamSelector"></div>
+  </div>
+  <div class="grid-main">
+    <div class="card">
+      <div class="card-title" data-i18n="radar_title">能力レーダーチャート</div>
+      <div style="position:relative;height:240px;"><canvas id="radarChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title" data-i18n="metrics_title">指標別スコア</div>
+      <div id="teamBars"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title" data-i18n="match_hist">直近試合(2022W杯)</div>
+    <div id="matchHistory"></div>
+  </div>
+</div>
+
+<!-- HEATMAP -->
+<div class="tab-content" id="tab-heatmap">
+  <div class="section-title" data-i18n="heatmap_title">プレースタイル<span>分析</span></div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title" data-i18n="select_player">選手選択</div>
+      <div class="filter-row" id="heatmapSelect"></div>
+      <div class="heatmap-container">
+        <svg class="pitch-svg" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg" id="pitchSvg">
+          <defs><filter id="blur"><feGaussianBlur stdDeviation="10"/></filter></defs>
+          <rect width="300" height="200" fill="#0d2818" rx="4"/>
+          <rect x="5" y="5" width="290" height="190" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+          <line x1="150" y1="5" x2="150" y2="195" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+          <circle cx="150" cy="100" r="25" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+          <rect x="5" y="60" width="50" height="80" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+          <rect x="245" y="60" width="50" height="80" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+          <g id="heatmapLayer"></g>
+        </svg>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;align-items:center;font-size:11px;color:var(--muted);">
+        <span data-i18n="heat_low">低密度</span>
+        <div style="flex:1;height:5px;border-radius:3px;background:linear-gradient(to right,rgba(0,229,160,0.1),rgba(0,229,160,0.9));"></div>
+        <span data-i18n="heat_high">高密度</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title" data-i18n="style_metrics">プレースタイル指標</div>
+      <div id="styleMetrics"></div>
+      <div style="margin-top:18px;">
+        <div class="card-title" data-i18n="touch_area">エリア別タッチ率</div>
+        <div class="chart-wrap" style="height:160px;"><canvas id="touchAreaChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div class="tab-content" id="tab-history">
+  <div class="section-title" data-i18n="history_title">W杯<span>歴史</span></div>
+  <div class="grid-3">
+    <div class="stat-card"><div class="stat-label" data-i18n="most_wins">最多優勝</div><div class="stat-value green">5</div><div class="stat-sub" data-i18n="most_wins_sub">ブラジル</div></div>
+    <div class="stat-card"><div class="stat-label" data-i18n="highest_score">最多得点(1試合)</div><div class="stat-value orange">12</div><div class="stat-sub" data-i18n="highest_score_sub">1954年 AUT 7-5 SUI</div></div>
+    <div class="stat-card"><div class="stat-label" data-i18n="all_time_top">歴代最多得点</div><div class="stat-value blue">18</div><div class="stat-sub" data-i18n="all_time_top_sub">クローゼ(GER)</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><div class="card-title" data-i18n="avg_goals_chart">平均得点推移</div><div class="chart-wrap"><canvas id="historyChart"></canvas></div></div>
+    <div class="card"><div class="card-title" data-i18n="champion_rank">優勝回数ランキング</div><div id="championList"></div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><div class="card-title" data-i18n="japan_history">日本代表の歴史</div><div class="timeline" id="japanTimeline"></div></div>
+    <div class="card"><div class="card-title" data-i18n="host_advantage">開催国の成績</div><div class="chart-wrap"><canvas id="hostChart"></canvas></div></div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ============ i18n ============
+const i18n = {
+  ja:{
+    nav_home:'ホーム',nav_players:'選手Stats',nav_standings:'大会成績',nav_teams:'チーム比較',nav_heatmap:'プレースタイル',nav_history:'W杯の歴史',
+    today_matches:'今日の試合 — 2026年6月11日',schedule_title:'大会日程',tournament_info:'大会情報',
+    info_teams:'参加国',info_teams_sub:'過去最大規模',info_matches:'総試合数',info_matches_sub:'6月11日〜7月19日',info_venues:'会場数',info_venues_sub:'USA/CAN/MEX',info_groups:'グループ数',info_groups_sub:'各4チーム',
+    top_scorers_title:'得点ランキング',players_title:'選手',player_rankings:'注目選手ランキング',
+    stat_total_goals:'総ゴール(2022)',stat_total_goals_sub:'64試合 平均2.69点',stat_top_scorer:'最多得点(2022)',stat_registered:'登録選手(2026予定)',stat_registered_sub:'32ヶ国×26名',
+    standings_title:'大会',teams_title:'チーム',radar_title:'能力レーダーチャート',metrics_title:'指標別スコア',match_hist:'直近試合(2022W杯)',
+    heatmap_title:'プレースタイル',select_player:'選手選択',style_metrics:'プレースタイル指標',touch_area:'エリア別タッチ率',heat_low:'低密度',heat_high:'高密度',
+    history_title:'W杯',most_wins:'最多優勝',most_wins_sub:'ブラジル',highest_score:'最多得点(1試合)',highest_score_sub:'1954年 AUT 7-5 SUI',all_time_top:'歴代最多得点',all_time_top_sub:'クローゼ(GER)',
+    avg_goals_chart:'平均得点推移',champion_rank:'優勝回数ランキング',japan_history:'日本代表の歴史',host_advantage:'開催国の成績',
+    th_date:'日付',th_group:'G',th_match:'試合',th_venue:'会場',th_player:'選手名',th_age:'年齢',th_apps:'出場',th_rating:'評価',
+    all:'すべて',nation_filter:'国フィルター',pos_filter:'ポジション',
+    select_hint:'グループからチームを選択（最大4チーム）',comparing:'比較中',teams_selected:'チーム選択中',
+    select_group:'グループ一括選択',deselect_group:'選択解除',
+    group_stage:'グループステージ',pts:'勝点',w:'勝',d:'分',l:'負',gd:'得失',
+    atk:'攻撃力',def:'守備力',mid:'MF支配',spd:'スピード',tmw:'連携',exp:'経験値',
+    style_dribble:'ドリブル',style_shot:'シュート',style_pass:'パス',style_press:'プレス',style_aerial:'空中戦',style_sprint:'スプリント',
+    touch_labels:['自陣DF','自陣MF','敵陣MF','敵陣AT'],
+    wins_label:'回',
+  },
+  en:{
+    nav_home:'Home',nav_players:'Players',nav_standings:'Standings',nav_teams:'Compare',nav_heatmap:'Style',nav_history:'History',
+    today_matches:"Today's Matches — Jun 11, 2026",schedule_title:'Schedule',tournament_info:'Tournament Info',
+    info_teams:'Teams',info_teams_sub:'Largest ever',info_matches:'Matches',info_matches_sub:'Jun 11 – Jul 19',info_venues:'Venues',info_venues_sub:'USA/CAN/MEX',info_groups:'Groups',info_groups_sub:'4 teams each',
+    top_scorers_title:'Top Scorers',players_title:'Player',player_rankings:'Player Rankings',
+    stat_total_goals:'Goals (2022)',stat_total_goals_sub:'64 games avg 2.69',stat_top_scorer:'Top scorer (2022)',stat_registered:'Players (2026)',stat_registered_sub:'32 nations×26',
+    standings_title:'Tournament',teams_title:'Team',radar_title:'Ability Radar',metrics_title:'Metrics',match_hist:'Match History (2022)',
+    heatmap_title:'Play Style',select_player:'Select Player',style_metrics:'Style Metrics',touch_area:'Touch by Area',heat_low:'Low',heat_high:'High',
+    history_title:'WC',most_wins:'Most Titles',most_wins_sub:'Brazil',highest_score:'Highest Score',highest_score_sub:'1954 AUT 7-5 SUI',all_time_top:'All-time Top Scorer',all_time_top_sub:'Klose (GER)',
+    avg_goals_chart:'Avg Goals per Game',champion_rank:'Champions Ranking',japan_history:'Japan at World Cup',host_advantage:'Host Performance',
+    th_date:'Date',th_group:'G',th_match:'Match',th_venue:'Venue',th_player:'Player',th_age:'Age',th_apps:'Apps',th_rating:'Rating',
+    all:'All',nation_filter:'Country',pos_filter:'Position',
+    select_hint:'Select teams by group (max 4)',comparing:'Comparing',teams_selected:'teams selected',
+    select_group:'Select group',deselect_group:'Deselect',
+    group_stage:'Group Stage',pts:'Pts',w:'W',d:'D',l:'L',gd:'GD',
+    atk:'Attack',def:'Defense',mid:'Midfield',spd:'Speed',tmw:'Teamwork',exp:'Experience',
+    style_dribble:'Dribble',style_shot:'Shot',style_pass:'Pass',style_press:'Press',style_aerial:'Aerial',style_sprint:'Sprint',
+    touch_labels:['Own DF','Own MF','Opp MF','Opp AT'],
+    wins_label:' titles',
+  },
+  es:{
+    nav_home:'Inicio',nav_players:'Jugadores',nav_standings:'Posiciones',nav_teams:'Comparar',nav_heatmap:'Estilo',nav_history:'Historia',
+    today_matches:'Partidos de Hoy — 11 Jun 2026',schedule_title:'Calendario',tournament_info:'Info del Torneo',
+    info_teams:'Equipos',info_teams_sub:'Más grande de la historia',info_matches:'Partidos',info_matches_sub:'11 Jun – 19 Jul',info_venues:'Estadios',info_venues_sub:'USA/CAN/MEX',info_groups:'Grupos',info_groups_sub:'4 equipos c/u',
+    top_scorers_title:'Goleadores',players_title:'Jugador',player_rankings:'Ranking de Jugadores',
+    stat_total_goals:'Goles (2022)',stat_total_goals_sub:'64 partidos prom 2.69',stat_top_scorer:'Máx goleador (2022)',stat_registered:'Jugadores (2026)',stat_registered_sub:'32 nac×26',
+    standings_title:'Torneo',teams_title:'Equipo',radar_title:'Radar de Habilidad',metrics_title:'Métricas',match_hist:'Historial (2022)',
+    heatmap_title:'Estilo de Juego',select_player:'Seleccionar Jugador',style_metrics:'Métricas de Estilo',touch_area:'Toque por Zona',heat_low:'Bajo',heat_high:'Alto',
+    history_title:'CM',most_wins:'Más Títulos',most_wins_sub:'Brasil',highest_score:'Mayor Marcador',highest_score_sub:'1954 AUT 7-5 SUI',all_time_top:'Máximo Goleador',all_time_top_sub:'Klose (ALE)',
+    avg_goals_chart:'Goles por Partido',champion_rank:'Campeones',japan_history:'Japón en el Mundial',host_advantage:'Rendimiento Local',
+    th_date:'Fecha',th_group:'G',th_match:'Partido',th_venue:'Estadio',th_player:'Jugador',th_age:'Edad',th_apps:'PJ',th_rating:'Nota',
+    all:'Todo',nation_filter:'País',pos_filter:'Posición',
+    select_hint:'Seleccionar equipos por grupo (máx 4)',comparing:'Comparando',teams_selected:'equipos sel.',
+    select_group:'Todo el grupo',deselect_group:'Quitar',
+    group_stage:'Fase de Grupos',pts:'Pts',w:'G',d:'E',l:'P',gd:'DG',
+    atk:'Ataque',def:'Defensa',mid:'Mediocampo',spd:'Velocidad',tmw:'Colectivo',exp:'Experiencia',
+    style_dribble:'Regate',style_shot:'Disparo',style_pass:'Pase',style_press:'Presión',style_aerial:'Aéreo',style_sprint:'Sprint',
+    touch_labels:['DF propio','MF propio','MF rival','AT rival'],
+    wins_label:' títulos',
+  },
+  fr:{
+    nav_home:'Accueil',nav_players:'Joueurs',nav_standings:'Classement',nav_teams:'Comparer',nav_heatmap:'Style',nav_history:'Histoire',
+    today_matches:'Matches du Jour — 11 Juin 2026',schedule_title:'Calendrier',tournament_info:'Infos Tournoi',
+    info_teams:'Équipes',info_teams_sub:'Plus grand jamais',info_matches:'Matches',info_matches_sub:'11 Juin – 19 Juil',info_venues:'Stades',info_venues_sub:'USA/CAN/MEX',info_groups:'Groupes',info_groups_sub:'4 équipes chacun',
+    top_scorers_title:'Buteurs',players_title:'Joueur',player_rankings:'Classement Joueurs',
+    stat_total_goals:'Buts (2022)',stat_total_goals_sub:'64 matchs moy 2.69',stat_top_scorer:'Meilleur buteur (2022)',stat_registered:'Joueurs (2026)',stat_registered_sub:'32 nat×26',
+    standings_title:'Tournoi',teams_title:'Équipe',radar_title:'Radar de Capacités',metrics_title:'Métriques',match_hist:'Historique (2022)',
+    heatmap_title:'Style de Jeu',select_player:'Choisir Joueur',style_metrics:'Métriques de Style',touch_area:'Touchers par Zone',heat_low:'Faible',heat_high:'Élevé',
+    history_title:'CM',most_wins:'Plus de Titres',most_wins_sub:'Brésil',highest_score:'Score le Plus Haut',highest_score_sub:'1954 AUT 7-5 SUI',all_time_top:'Meilleur Buteur Historique',all_time_top_sub:'Klose (ALL)',
+    avg_goals_chart:'Buts par Match',champion_rank:'Classement Champions',japan_history:'Japon en Coupe du Monde',host_advantage:'Performance des Hôtes',
+    th_date:'Date',th_group:'G',th_match:'Match',th_venue:'Stade',th_player:'Joueur',th_age:'Âge',th_apps:'Matchs',th_rating:'Note',
+    all:'Tous',nation_filter:'Pays',pos_filter:'Poste',
+    select_hint:'Sélectionner des équipes par groupe (max 4)',comparing:'Comparaison',teams_selected:'équipes sél.',
+    select_group:'Tout le groupe',deselect_group:'Désélect.',
+    group_stage:'Phase de Groupes',pts:'Pts',w:'V',d:'N',l:'D',gd:'DB',
+    atk:'Attaque',def:'Défense',mid:'Milieu',spd:'Vitesse',tmw:'Collectif',exp:'Expérience',
+    style_dribble:'Dribble',style_shot:'Tir',style_pass:'Passe',style_press:'Pressing',style_aerial:'Aérien',style_sprint:'Sprint',
+    touch_labels:['DF propre','MF propre','MF adv','AT adv'],
+    wins_label:' titres',
+  },
+  pt:{
+    nav_home:'Início',nav_players:'Jogadores',nav_standings:'Classificação',nav_teams:'Comparar',nav_heatmap:'Estilo',nav_history:'História',
+    today_matches:'Jogos de Hoje — 11 Jun 2026',schedule_title:'Calendário',tournament_info:'Info do Torneio',
+    info_teams:'Equipas',info_teams_sub:'Maior de sempre',info_matches:'Jogos',info_matches_sub:'11 Jun – 19 Jul',info_venues:'Estádios',info_venues_sub:'USA/CAN/MEX',info_groups:'Grupos',info_groups_sub:'4 equipas cada',
+    top_scorers_title:'Artilheiros',players_title:'Jogador',player_rankings:'Ranking de Jogadores',
+    stat_total_goals:'Golos (2022)',stat_total_goals_sub:'64 jogos méd 2.69',stat_top_scorer:'Artilheiro (2022)',stat_registered:'Jogadores (2026)',stat_registered_sub:'32 nac×26',
+    standings_title:'Torneio',teams_title:'Equipa',radar_title:'Radar de Capacidade',metrics_title:'Métricas',match_hist:'Histórico (2022)',
+    heatmap_title:'Estilo de Jogo',select_player:'Selecionar Jogador',style_metrics:'Métricas de Estilo',touch_area:'Toques por Zona',heat_low:'Baixo',heat_high:'Alto',
+    history_title:'CM',most_wins:'Mais Títulos',most_wins_sub:'Brasil',highest_score:'Maior Pontuação',highest_score_sub:'1954 AUT 7-5 SUI',all_time_top:'Maior Artilheiro',all_time_top_sub:'Klose (ALE)',
+    avg_goals_chart:'Golos por Jogo',champion_rank:'Ranking Campeões',japan_history:'Japão no Mundial',host_advantage:'Desempenho do Anfitrião',
+    th_date:'Data',th_group:'G',th_match:'Jogo',th_venue:'Estádio',th_player:'Jogador',th_age:'Idade',th_apps:'Jogos',th_rating:'Nota',
+    all:'Tudo',nation_filter:'País',pos_filter:'Posição',
+    select_hint:'Selecionar equipas por grupo (máx 4)',comparing:'Comparando',teams_selected:'equipas sel.',
+    select_group:'Todo o grupo',deselect_group:'Remover',
+    group_stage:'Fase de Grupos',pts:'Pts',w:'V',d:'E',l:'D',gd:'DG',
+    atk:'Ataque',def:'Defesa',mid:'Meio-campo',spd:'Velocidade',tmw:'Coletivo',exp:'Experiência',
+    style_dribble:'Drible',style_shot:'Remate',style_pass:'Passe',style_press:'Pressão',style_aerial:'Aéreo',style_sprint:'Sprint',
+    touch_labels:['DF próprio','MF próprio','MF adv','AT adv'],
+    wins_label:' títulos',
+  },
+};
+let lang = 'ja';
+function t(k){ return (i18n[lang] && i18n[lang][k]) || i18n['en'][k] || k; }
+function applyLang(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n');
+    if(el.tagName==='BUTTON' || el.tagName==='TH' || el.tagName==='DIV' || el.tagName==='SPAN'){
+      el.textContent = t(k);
+    }
+  });
+}
+function setLang(l, btn){
+  lang = l;
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  applyLang();
+  reRenderAll();
+}
+
+// ============ DATA ============
+const teams = [
+  {name:{ja:'フランス',en:'France',es:'Francia',fr:'France',pt:'França'},flag:'🇫🇷',key:'fra',group:'A',attack:88,defense:82,midfield:85,speed:90,teamwork:80,experience:92},
+  {name:{ja:'アメリカ',en:'USA',es:'EE.UU.',fr:'États-Unis',pt:'EUA'},flag:'🇺🇸',key:'usa',group:'A',attack:80,defense:78,midfield:79,speed:83,teamwork:78,experience:76},
+  {name:{ja:'ウルグアイ',en:'Uruguay',es:'Uruguay',fr:'Uruguay',pt:'Uruguai'},flag:'🇺🇾',key:'ury',group:'A',attack:80,defense:82,midfield:78,speed:79,teamwork:81,experience:82},
+  {name:{ja:'パナマ',en:'Panama',es:'Panamá',fr:'Panama',pt:'Panamá'},flag:'🇵🇦',key:'pan',group:'A',attack:65,defense:70,midfield:63,speed:72,teamwork:74,experience:62},
+  {name:{ja:'スペイン',en:'Spain',es:'España',fr:'Espagne',pt:'Espanha'},flag:'🇪🇸',key:'esp',group:'B',attack:84,defense:85,midfield:95,speed:82,teamwork:92,experience:88},
+  {name:{ja:'ドイツ',en:'Germany',es:'Alemania',fr:'Allemagne',pt:'Alemanha'},flag:'🇩🇪',key:'ger',group:'B',attack:82,defense:84,midfield:83,speed:83,teamwork:86,experience:90},
+  {name:{ja:'ポルトガル',en:'Portugal',es:'Portugal',fr:'Portugal',pt:'Portugal'},flag:'🇵🇹',key:'por',group:'B',attack:86,defense:79,midfield:82,speed:84,teamwork:80,experience:86},
+  {name:{ja:'コロンビア',en:'Colombia',es:'Colombia',fr:'Colombie',pt:'Colômbia'},flag:'🇨🇴',key:'col',group:'B',attack:78,defense:74,midfield:76,speed:80,teamwork:78,experience:75},
+  {name:{ja:'ブラジル',en:'Brazil',es:'Brasil',fr:'Brésil',pt:'Brasil'},flag:'🇧🇷',key:'bra',group:'C',attack:90,defense:80,midfield:85,speed:92,teamwork:83,experience:90},
+  {name:{ja:'アルゼンチン',en:'Argentina',es:'Argentina',fr:'Argentine',pt:'Argentina'},flag:'🇦🇷',key:'arg',group:'C',attack:92,defense:78,midfield:82,speed:85,teamwork:88,experience:94},
+  {name:{ja:'メキシコ',en:'Mexico',es:'México',fr:'Mexique',pt:'México'},flag:'🇲🇽',key:'mex',group:'C',attack:76,defense:76,midfield:75,speed:78,teamwork:80,experience:80},
+  {name:{ja:'エクアドル',en:'Ecuador',es:'Ecuador',fr:'Équateur',pt:'Equador'},flag:'🇪🇨',key:'ecu',group:'C',attack:72,defense:73,midfield:70,speed:76,teamwork:75,experience:68},
+  {name:{ja:'イングランド',en:'England',es:'Inglaterra',fr:'Angleterre',pt:'Inglaterra'},flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',key:'eng',group:'D',attack:85,defense:83,midfield:84,speed:84,teamwork:80,experience:85},
+  {name:{ja:'オランダ',en:'Netherlands',es:'Países Bajos',fr:'Pays-Bas',pt:'Holanda'},flag:'🇳🇱',key:'ned',group:'D',attack:84,defense:80,midfield:82,speed:83,teamwork:81,experience:84},
+  {name:{ja:'セネガル',en:'Senegal',es:'Senegal',fr:'Sénégal',pt:'Senegal'},flag:'🇸🇳',key:'sen',group:'D',attack:79,defense:80,midfield:76,speed:84,teamwork:80,experience:74},
+  {name:{ja:'イラン',en:'Iran',es:'Irán',fr:'Iran',pt:'Irão'},flag:'🇮🇷',key:'iri',group:'D',attack:68,defense:74,midfield:68,speed:72,teamwork:76,experience:72},
+  {name:{ja:'イタリア',en:'Italy',es:'Italia',fr:'Italie',pt:'Itália'},flag:'🇮🇹',key:'ita',group:'E',attack:80,defense:86,midfield:83,speed:79,teamwork:84,experience:88},
+  {name:{ja:'クロアチア',en:'Croatia',es:'Croacia',fr:'Croatie',pt:'Croácia'},flag:'🇭🇷',key:'cro',group:'E',attack:79,defense:81,midfield:84,speed:78,teamwork:83,experience:86},
+  {name:{ja:'モロッコ',en:'Morocco',es:'Marruecos',fr:'Maroc',pt:'Marrocos'},flag:'🇲🇦',key:'mar',group:'E',attack:78,defense:88,midfield:80,speed:82,teamwork:85,experience:75},
+  {name:{ja:'カナダ',en:'Canada',es:'Canadá',fr:'Canada',pt:'Canadá'},flag:'🇨🇦',key:'can',group:'E',attack:74,defense:74,midfield:72,speed:80,teamwork:77,experience:64},
+  {name:{ja:'日本',en:'Japan',es:'Japón',fr:'Japon',pt:'Japão'},flag:'🇯🇵',key:'jpn',group:'F',attack:76,defense:82,midfield:78,speed:85,teamwork:88,experience:72},
+  {name:{ja:'韓国',en:'South Korea',es:'Corea del Sur',fr:'Corée du Sud',pt:'Coreia do Sul'},flag:'🇰🇷',key:'kor',group:'F',attack:75,defense:78,midfield:76,speed:83,teamwork:84,experience:74},
+  {name:{ja:'オーストラリア',en:'Australia',es:'Australia',fr:'Australie',pt:'Austrália'},flag:'🇦🇺',key:'aus',group:'F',attack:72,defense:73,midfield:70,speed:78,teamwork:76,experience:70},
+  {name:{ja:'サウジアラビア',en:'Saudi Arabia',es:'Arabia Saudí',fr:'Arabie Saoudite',pt:'Arábia Saudita'},flag:'🇸🇦',key:'ksa',group:'F',attack:70,defense:72,midfield:68,speed:74,teamwork:75,experience:68},
+];
+
+const players = [
+  {name:'K.エムバペ',nameEn:'K.Mbappé',team:'fra',flag:'🇫🇷',pos:'FW',age:26,g:8,a:2,apps:7,rating:9.4},
+  {name:'L.メッシ',nameEn:'L.Messi',team:'arg',flag:'🇦🇷',pos:'FW',age:37,g:7,a:3,apps:7,rating:9.8},
+  {name:'ヴィニシウス',nameEn:'Vinicius Jr.',team:'bra',flag:'🇧🇷',pos:'FW',age:24,g:5,a:4,apps:6,rating:9.1},
+  {name:'J.ベリンガム',nameEn:'J.Bellingham',team:'eng',flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',pos:'MF',age:21,g:4,a:5,apps:6,rating:8.9},
+  {name:'ペドリ',nameEn:'Pedri',team:'esp',flag:'🇪🇸',pos:'MF',age:22,g:2,a:6,apps:6,rating:8.7},
+  {name:'L.モドリッチ',nameEn:'L.Modric',team:'cro',flag:'🇭🇷',pos:'MF',age:39,g:3,a:4,apps:7,rating:8.5},
+  {name:'ロドリ',nameEn:'Rodri',team:'esp',flag:'🇪🇸',pos:'MF',age:28,g:1,a:3,apps:6,rating:8.6},
+  {name:'A.ハキミ',nameEn:'A.Hakimi',team:'mar',flag:'🇲🇦',pos:'DF',age:26,g:1,a:3,apps:6,rating:8.4},
+  {name:'R.ディアス',nameEn:'R.Dias',team:'por',flag:'🇵🇹',pos:'DF',age:27,g:0,a:1,apps:6,rating:8.2},
+  {name:'冨安健洋',nameEn:'T.Tomiyasu',team:'jpn',flag:'🇯🇵',pos:'DF',age:26,g:0,a:2,apps:5,rating:8.0},
+  {name:'E.マルティネス',nameEn:'E.Martínez',team:'arg',flag:'🇦🇷',pos:'GK',age:32,g:0,a:0,apps:7,rating:8.8},
+  {name:'鈴木彩艶',nameEn:'A.Suzuki',team:'jpn',flag:'🇯🇵',pos:'GK',age:22,g:0,a:0,apps:4,rating:7.6},
+  {name:'久保建英',nameEn:'T.Kubo',team:'jpn',flag:'🇯🇵',pos:'MF',age:23,g:3,a:4,apps:5,rating:8.3},
+  {name:'南野拓実',nameEn:'T.Minamino',team:'jpn',flag:'🇯🇵',pos:'FW',age:29,g:2,a:2,apps:5,rating:7.8},
+];
+
+const schedule = [
+  {date:'6/11',group:'A',teamA:{flag:'🇫🇷',key:'fra'},teamB:{flag:'🇺🇸',key:'usa'},venue:'SoFi Stadium',time:'19:00',today:true,live:true,scoreA:1,scoreB:0},
+  {date:'6/11',group:'B',teamA:{flag:'🇪🇸',key:'esp'},teamB:{flag:'🇩🇪',key:'ger'},venue:'MetLife Stadium',time:'22:00',today:true,scoreA:null,scoreB:null},
+  {date:'6/12',group:'C',teamA:{flag:'🇧🇷',key:'bra'},teamB:{flag:'🇲🇽',key:'mex'},venue:'AT&T Stadium',time:'19:00',today:false},
+  {date:'6/12',group:'D',teamA:{flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',key:'eng'},teamB:{flag:'🇳🇱',key:'ned'},venue:'Gillette Stadium',time:'22:00',today:false},
+  {date:'6/13',group:'E',teamA:{flag:'🇮🇹',key:'ita'},teamB:{flag:'🇲🇦',key:'mar'},venue:'Rose Bowl',time:'19:00',today:false},
+  {date:'6/13',group:'F',teamA:{flag:'🇯🇵',key:'jpn'},teamB:{flag:'🇰🇷',key:'kor'},venue:'Levi\'s Stadium',time:'22:00',today:false},
+  {date:'6/14',group:'A',teamA:{flag:'🇺🇾',key:'ury'},teamB:{flag:'🇵🇦',key:'pan'},venue:'Hard Rock Stadium',time:'19:00',today:false},
+  {date:'6/14',group:'B',teamA:{flag:'🇵🇹',key:'por'},teamB:{flag:'🇨🇴',key:'col'},venue:'NRG Stadium',time:'22:00',today:false},
+  {date:'6/15',group:'C',teamA:{flag:'🇦🇷',key:'arg'},teamB:{flag:'🇪🇨',key:'ecu'},venue:'Mercedes-Benz Stadium',time:'19:00',today:false},
+  {date:'6/15',group:'D',teamA:{flag:'🇸🇳',key:'sen'},teamB:{flag:'🇮🇷',key:'iri'},venue:'BC Place',time:'22:00',today:false},
+  {date:'6/16',group:'E',teamA:{flag:'🇭🇷',key:'cro'},teamB:{flag:'🇨🇦',key:'can'},venue:'Estadio Azteca',time:'19:00',today:false},
+  {date:'6/16',group:'F',teamA:{flag:'🇦🇺',key:'aus'},teamB:{flag:'🇸🇦',key:'ksa'},venue:'Estadio BBVA',time:'22:00',today:false},
+];
+
+const standings = {
+  A:[
+    {key:'fra',flag:'🇫🇷',w:1,d:0,l:0,gf:1,ga:0,pts:3,results:['W']},
+    {key:'ury',flag:'🇺🇾',w:0,d:1,l:0,gf:0,ga:0,pts:1,results:['D']},
+    {key:'usa',flag:'🇺🇸',w:0,d:0,l:1,gf:0,ga:1,pts:0,results:['L']},
+    {key:'pan',flag:'🇵🇦',w:0,d:1,l:0,gf:0,ga:0,pts:1,results:['D']},
+  ],
+  B:[
+    {key:'esp',flag:'🇪🇸',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+    {key:'ger',flag:'🇩🇪',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+    {key:'por',flag:'🇵🇹',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+    {key:'col',flag:'🇨🇴',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+  ],
+  C:[
+    {key:'bra',flag:'🇧🇷',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+    {key:'arg',flag:'🇦🇷',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+    {key:'mex',flag:'🇲🇽',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+    {key:'ecu',flag:'🇪🇨',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+  ],
+  D:[
+    {key:'eng',flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+    {key:'ned',flag:'🇳🇱',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+    {key:'sen',flag:'🇸🇳',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+    {key:'iri',flag:'🇮🇷',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+  ],
+  E:[
+    {key:'ita',flag:'🇮🇹',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+    {key:'cro',flag:'🇭🇷',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+    {key:'mar',flag:'🇲🇦',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+    {key:'can',flag:'🇨🇦',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+  ],
+  F:[
+    {key:'jpn',flag:'🇯🇵',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+    {key:'kor',flag:'🇰🇷',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+    {key:'aus',flag:'🇦🇺',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+    {key:'ksa',flag:'🇸🇦',w:0,d:0,l:0,gf:0,ga:0,pts:0,results:[]},
+  ],
+};
+
+const heatmapPlayers=[
+  {nameJa:'エムバペ',nameEn:'Mbappé',flag:'🇫🇷',style:{ja:'右サイド突破',en:'Right Wing',es:'Banda derecha',fr:'Ailier droit',pt:'Ala direita'},zones:[{x:230,y:50,r:30,o:0.9},{x:200,y:80,r:25,o:0.7},{x:170,y:100,r:18,o:0.4},{x:245,y:120,r:20,o:0.6}],styleData:{dribble:94,shot:91,pass:78,press:72,aerial:65,sprint:96},touches:[15,35,28,22]},
+  {nameJa:'ロドリ',nameEn:'Rodri',flag:'🇪🇸',style:{ja:'中盤制圧',en:'Midfield Control',es:'Control de mediocampo',fr:'Contrôle milieu',pt:'Controle de meio-campo'},zones:[{x:130,y:90,r:35,o:0.9},{x:110,y:110,r:28,o:0.8},{x:150,y:70,r:20,o:0.6},{x:90,y:100,r:18,o:0.5}],styleData:{dribble:72,shot:65,pass:96,press:88,aerial:78,sprint:70},touches:[10,20,42,28]},
+  {nameJa:'ハキミ',nameEn:'Hakimi',flag:'🇲🇦',style:{ja:'サイドバック',en:'Full-back Overlap',es:'Lateral ofensivo',fr:'Latéral offensif',pt:'Lateral ofensivo'},zones:[{x:50,y:60,r:25,o:0.8},{x:80,y:80,r:22,o:0.7},{x:200,y:50,r:30,o:0.85},{x:220,y:80,r:20,o:0.6}],styleData:{dribble:85,shot:62,pass:82,press:80,aerial:76,sprint:92},touches:[25,30,30,15]},
+  {nameJa:'久保建英',nameEn:'T.Kubo',flag:'🇯🇵',style:{ja:'ドリブル突破',en:'Dribbler',es:'Regateador',fr:'Dribbleur',pt:'Driblador'},zones:[{x:210,y:70,r:28,o:0.85},{x:180,y:90,r:22,o:0.65},{x:240,y:100,r:18,o:0.5},{x:160,y:60,r:15,o:0.4}],styleData:{dribble:90,shot:78,pass:82,press:75,aerial:60,sprint:88},touches:[12,30,35,23]},
+];
+
+const historyData={
+  years:['1954','1958','1962','1966','1970','1974','1978','1982','1986','1990','1994','1998','2002','2006','2010','2014','2018','2022'],
+  avgGoals:[5.38,3.60,2.78,2.78,2.97,2.55,2.68,2.81,2.54,2.21,2.71,2.67,2.52,2.30,2.27,2.67,2.64,2.69],
+};
+
+const champions=[
+  {name:{ja:'ブラジル',en:'Brazil',es:'Brasil',fr:'Brésil',pt:'Brasil'},flag:'🇧🇷',wins:5},
+  {name:{ja:'ドイツ',en:'Germany',es:'Alemania',fr:'Allemagne',pt:'Alemanha'},flag:'🇩🇪',wins:4},
+  {name:{ja:'イタリア',en:'Italy',es:'Italia',fr:'Italie',pt:'Itália'},flag:'🇮🇹',wins:4},
+  {name:{ja:'アルゼンチン',en:'Argentina',es:'Argentina',fr:'Argentine',pt:'Argentina'},flag:'🇦🇷',wins:3},
+  {name:{ja:'フランス',en:'France',es:'Francia',fr:'France',pt:'França'},flag:'🇫🇷',wins:2},
+  {name:{ja:'ウルグアイ',en:'Uruguay',es:'Uruguay',fr:'Uruguay',pt:'Uruguai'},flag:'🇺🇾',wins:2},
+  {name:{ja:'イングランド',en:'England',es:'Inglaterra',fr:'Angleterre',pt:'Inglaterra'},flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',wins:1},
+  {name:{ja:'スペイン',en:'Spain',es:'España',fr:'Espagne',pt:'Espanha'},flag:'🇪🇸',wins:1},
+];
+
+const japanHistory=[
+  {year:'1998',result:{ja:'グループ敗退',en:'Group Stage',es:'Fase de Grupos',fr:'Phase de groupes',pt:'Fase de grupos'},detail:{ja:'フランス大会・初出場',en:'France — First appearance',es:'Francia — Primera vez',fr:'France — Première fois',pt:'França — Primeira vez'}},
+  {year:'2002',result:{ja:'ベスト16',en:'Round of 16',es:'Octavos',fr:'Huitièmes',pt:'Oitavos'},detail:{ja:'日韓共催',en:'Korea/Japan — Co-hosts',es:'Corea/Japón',fr:'Corée/Japon',pt:'Coreia/Japão'}},
+  {year:'2006',result:{ja:'グループ敗退',en:'Group Stage',es:'Fase de Grupos',fr:'Phase de groupes',pt:'Fase de grupos'},detail:{ja:'ドイツ大会',en:'Germany',es:'Alemania',fr:'Allemagne',pt:'Alemanha'}},
+  {year:'2010',result:{ja:'ベスト16',en:'Round of 16',es:'Octavos',fr:'Huitièmes',pt:'Oitavos'},detail:{ja:'南アフリカ大会',en:'South Africa',es:'Sudáfrica',fr:'Afrique du Sud',pt:'África do Sul'}},
+  {year:'2014',result:{ja:'グループ敗退',en:'Group Stage',es:'Fase de Grupos',fr:'Phase de groupes',pt:'Fase de grupos'},detail:{ja:'ブラジル大会',en:'Brazil',es:'Brasil',fr:'Brésil',pt:'Brasil'}},
+  {year:'2018',result:{ja:'ベスト16',en:'Round of 16',es:'Octavos',fr:'Huitièmes',pt:'Oitavos'},detail:{ja:'ロシア大会',en:'Russia',es:'Rusia',fr:'Russie',pt:'Rússia'}},
+  {year:'2022',result:{ja:'ベスト16',en:'Round of 16',es:'Octavos',fr:'Huitièmes',pt:'Oitavos'},detail:{ja:'カタール大会・独/西撃破',en:'Qatar — Beat GER & ESP',es:'Qatar — Venció a ALE y ESP',fr:'Qatar — Battit ALL et ESP',pt:'Qatar — Bateu ALE e ESP'}},
+  {year:'2026',result:{ja:'目標: ベスト8',en:'Goal: Quarter-final',es:'Meta: Cuartos',fr:'Objectif: Quarts',pt:'Meta: Quartos'},detail:{ja:'北中米大会',en:'North/Central America',es:'Norteamérica',fr:'Amérique du Nord',pt:'América do Norte'}},
+];
+
+// ============ API CONFIG ============
+// ★ 開幕後にここを変更するだけでリアルデータに切り替わります
+const CONFIG = {
+  API_KEY: 'YOUR_API_KEY_HERE',   // ← ダッシュボードのAPIキーをここに設定
+  USE_LIVE_DATA: false,            // ← 開幕後に true に変更
+  LEAGUE_ID: 1,                    // W杯のleague ID（確認済み）
+  SEASON: 2026,
+  BASE_URL: 'https://v3.football.api-sports.io',
+};
+
+// APIリクエスト共通関数
+async function apiRequest(endpoint) {
+  const res = await fetch(`${CONFIG.BASE_URL}${endpoint}`, {
+    headers: { 'x-apisports-key': CONFIG.API_KEY }
+  });
+  if (!res.ok) throw new Error(`API error: ${res.status}`);
+  const data = await res.json();
+  return data.response;
+}
+
+// ローディング表示
+function showLoading(elementId) {
+  const el = document.getElementById(elementId);
+  if (el) el.innerHTML = `<div style="text-align:center;padding:24px;color:var(--muted);font-size:13px;">
+    <div style="width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 8px;"></div>
+    Loading live data...
+  </div>`;
+}
+
+// エラー表示
+function showError(elementId, msg) {
+  const el = document.getElementById(elementId);
+  if (el) el.innerHTML = `<div style="text-align:center;padding:16px;color:var(--accent2);font-size:12px;">
+    ⚠ ${msg}
+  </div>`;
+}
+
+// --- 試合日程の取得 ---
+async function fetchFixtures() {
+  if (!CONFIG.USE_LIVE_DATA) return null; // サンプルデータを使用
+  try {
+    const res = await apiRequest(`/fixtures?league=${CONFIG.LEAGUE_ID}&season=${CONFIG.SEASON}`);
+    // APIレスポンスをアプリのフォーマットに変換
+    const today = new Date().toISOString().split('T')[0];
+    return res.map(f => {
+      const date = f.fixture.date.split('T')[0];
+      const time = f.fixture.date.split('T')[1]?.slice(0,5) || '--:--';
+      return {
+        date: `${parseInt(date.split('-')[1])}/${parseInt(date.split('-')[2])}`,
+        group: f.league.round?.replace('Group Stage - ', '') || '?',
+        teamA: {
+          flag: '', // APIはフラグを返さないのでチームkeyで対応
+          key: f.teams.home.name.toLowerCase().replace(/\s/g,'_'),
+          name: f.teams.home.name,
+          logo: f.teams.home.logo,
+        },
+        teamB: {
+          flag: '',
+          key: f.teams.away.name.toLowerCase().replace(/\s/g,'_'),
+          name: f.teams.away.name,
+          logo: f.teams.away.logo,
+        },
+        venue: f.fixture.venue?.name || '',
+        time: time,
+        today: date === today,
+        live: f.fixture.status.short === 'LIVE' || f.fixture.status.short === '1H' || f.fixture.status.short === '2H',
+        scoreA: f.goals.home,
+        scoreB: f.goals.away,
+        status: f.fixture.status.short,
+      };
+    });
+  } catch(e) {
+    console.warn('Fixtures API error:', e);
+    return null;
+  }
+}
+
+// --- 順位表の取得 ---
+async function fetchStandings() {
+  if (!CONFIG.USE_LIVE_DATA) return null;
+  try {
+    const res = await apiRequest(`/standings?league=${CONFIG.LEAGUE_ID}&season=${CONFIG.SEASON}`);
+    if (!res.length) return null;
+    const converted = {};
+    res[0].league.standings.forEach(group => {
+      const groupLetter = group[0].group?.split(' ').pop() || '?';
+      converted[groupLetter] = group.map(t => ({
+        key: t.team.name.toLowerCase().slice(0,3),
+        flag: '',
+        name: t.team.name,
+        logo: t.team.logo,
+        w: t.all.win,
+        d: t.all.draw,
+        l: t.all.lose,
+        gf: t.all.goals.for,
+        ga: t.all.goals.against,
+        pts: t.points,
+        results: t.form ? t.form.split('') : [],
+      }));
+    });
+    return converted;
+  } catch(e) {
+    console.warn('Standings API error:', e);
+    return null;
+  }
+}
+
+// --- 得点ランキングの取得 ---
+async function fetchTopScorers() {
+  if (!CONFIG.USE_LIVE_DATA) return null;
+  try {
+    const res = await apiRequest(`/players/topscorers?league=${CONFIG.LEAGUE_ID}&season=${CONFIG.SEASON}`);
+    return res.map(p => ({
+      name: p.player.name,
+      nameEn: p.player.name,
+      team: p.statistics[0]?.team?.name?.toLowerCase().slice(0,3) || '',
+      flag: '',
+      photo: p.player.photo,
+      pos: p.statistics[0]?.games?.position?.slice(0,2).toUpperCase() || 'FW',
+      age: p.player.age,
+      g: p.statistics[0]?.goals?.total || 0,
+      a: p.statistics[0]?.goals?.assists || 0,
+      apps: p.statistics[0]?.games?.appearences || 0,
+      rating: parseFloat(p.statistics[0]?.games?.rating || 0).toFixed(1),
+    }));
+  } catch(e) {
+    console.warn('TopScorers API error:', e);
+    return null;
+  }
+}
+
+// APIステータスバッジをヘッダーに表示
+function renderApiStatusBadge() {
+  const existing = document.getElementById('apiStatusBadge');
+  if (existing) existing.remove();
+  const badge = document.createElement('div');
+  badge.id = 'apiStatusBadge';
+  badge.style.cssText = `font-family:'JetBrains Mono',monospace;font-size:10px;padding:3px 10px;border-radius:99px;border:1px solid;white-space:nowrap;`;
+  if (CONFIG.USE_LIVE_DATA) {
+    badge.style.background = 'rgba(0,229,160,0.1)';
+    badge.style.borderColor = 'rgba(0,229,160,0.3)';
+    badge.style.color = 'var(--accent)';
+    badge.textContent = '● LIVE DATA';
+  } else {
+    badge.style.background = 'rgba(245,158,11,0.1)';
+    badge.style.borderColor = 'rgba(245,158,11,0.3)';
+    badge.style.color = 'var(--gold)';
+    badge.textContent = '○ SAMPLE DATA';
+  }
+  document.querySelector('header').appendChild(badge);
+}
+
+// CSS追加（スピナーアニメーション）
+const style = document.createElement('style');
+style.textContent = `@keyframes spin{to{transform:rotate(360deg)}}`;
+document.head.appendChild(style);
+
+// ============ STATE ============
+let selectedTeams=['jpn','kor','aus','ksa'];
+let playerNationFilter='all';
+let playerPosFilter='all';
+let standingsGroupFilter='all';
+let currentHeatmapPlayer=0;
+let radarChart,touchAreaChart,historyChart,hostChart;
+const colors=['rgba(0,229,160,1)','rgba(255,107,53,1)','rgba(77,159,255,1)','rgba(245,158,11,1)'];
+const colorsBg=['rgba(0,229,160,0.15)','rgba(255,107,53,0.15)','rgba(77,159,255,0.15)','rgba(245,158,11,0.15)'];
+
+// ライブデータ or サンプルデータを保持
+let liveFixtures = null;
+let liveStandings = null;
+let liveTopScorers = null;
+
+function teamName(t){ return t.name[lang]||t.name.en; }
+function getTeam(key){ return teams.find(t=>t.key===key); }
+
+// ============ HOME ============
+function renderMatchCard(s) {
+  const ta = getTeam(s.teamA.key);
+  const tb = getTeam(s.teamB.key);
+  const nameA = ta ? teamName(ta) : s.teamA.name || s.teamA.key;
+  const nameB = tb ? teamName(tb) : s.teamB.name || s.teamB.key;
+  const flagA = s.teamA.flag || (ta ? '' : '');
+  const flagB = s.teamB.flag || (tb ? '' : '');
+  // ロゴがある場合（ライブデータ）は画像を使用
+  const logoA = s.teamA.logo ? `<img src="${s.teamA.logo}" style="width:28px;height:28px;object-fit:contain;margin-bottom:4px;">` : `<span class="match-flag">${flagA}</span>`;
+  const logoB = s.teamB.logo ? `<img src="${s.teamB.logo}" style="width:28px;height:28px;object-fit:contain;margin-bottom:4px;">` : `<span class="match-flag">${flagB}</span>`;
+  const liveBadge = s.live ? `<span class="live-badge">LIVE</span>` : ``;
+  const score = s.scoreA !== null
+    ? `<div class="match-score">${s.scoreA}-${s.scoreB}</div>`
+    : `<div class="match-score" style="color:var(--muted);font-size:16px;">vs</div>`;
+  return `<div class="match-card ${s.live ? 'live' : ''}">
+    <div class="match-meta"><span>Group ${s.group}</span>${liveBadge}</div>
+    <div class="match-teams">
+      <div class="match-team">${logoA}<span class="match-name">${nameA}</span></div>
+      ${score}
+      <div class="match-team">${logoB}<span class="match-name">${nameB}</span></div>
+    </div>
+    <div class="match-time">${s.time} / ${s.venue}</div>
+  </div>`;
+}
+
+function renderHome(){
+  // ライブデータ or サンプルデータを選択
+  const fixtureData = liveFixtures || schedule;
+  const isLive = !!liveFixtures;
+
+  // Today matches
+  const todayEl = document.getElementById('todayMatches');
+  const todays = fixtureData.filter(s => s.today);
+  if (todays.length === 0) {
+    todayEl.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:12px 0;">
+      ${isLive ? '本日の試合はありません' : 'サンプルデータ表示中 — 開幕後にLIVEデータに切り替わります'}
+    </div>`;
+  } else {
+    todayEl.innerHTML = todays.map(renderMatchCard).join('');
+  }
+
+  // Schedule filter
+  const sf = document.getElementById('scheduleFilter');
+  const groups = [...new Set(fixtureData.map(s => s.group))].sort();
+  sf.innerHTML = `<button class="filter-btn active" onclick="filterSchedule('all',this)">${t('all')}</button>` +
+    groups.map(g => `<button class="filter-btn" onclick="filterSchedule('${g}',this)">Group ${g}</button>`).join('');
+  renderSchedule('all');
+
+  // Top scorers（ライブデータ優先）
+  const scorerData = liveTopScorers || [...players].sort((a,b) => b.g - a.g || b.a - a.a).slice(0, 5);
+  document.getElementById('topScorers').innerHTML = scorerData.slice(0,5).map((p, i) => {
+    const tm = getTeam(p.team);
+    const photo = p.photo ? `<img src="${p.photo}" style="width:28px;height:28px;border-radius:50%;object-fit:cover;">` : `<span>${p.flag || ''}</span>`;
+    return `<div class="rank-item">
+      <div class="rank-num ${i < 3 ? 'top' : ''}">${i+1}</div>
+      ${photo}
+      <div style="flex:1;"><div style="font-size:13px;font-weight:500;">${lang==='ja' && p.name ? p.name : p.nameEn}</div>
+      <div style="font-size:11px;color:var(--muted);">${tm ? teamName(tm) : p.team}</div></div>
+      <div class="rank-val">${p.g}G ${p.a}A</div>
+    </div>`;
+  }).join('');
+}
+
+let scheduleGroupFilter='all';
+function filterSchedule(g,btn){
+  scheduleGroupFilter=g;
+  document.querySelectorAll('#scheduleFilter .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderSchedule(g);
+}
+function renderSchedule(g){
+  const fixtureData = liveFixtures || schedule;
+  const filtered = g === 'all' ? fixtureData : fixtureData.filter(s => s.group === g);
+  document.getElementById('scheduleTbody').innerHTML = filtered.map(s => {
+    const ta = getTeam(s.teamA.key);
+    const tb = getTeam(s.teamB.key);
+    const nameA = ta ? teamName(ta) : (s.teamA.name || s.teamA.key);
+    const nameB = tb ? teamName(tb) : (s.teamB.name || s.teamB.key);
+    const flagA = s.teamA.logo
+      ? `<img src="${s.teamA.logo}" style="width:16px;height:16px;object-fit:contain;vertical-align:middle;">`
+      : s.teamA.flag || '';
+    const flagB = s.teamB.logo
+      ? `<img src="${s.teamB.logo}" style="width:16px;height:16px;object-fit:contain;vertical-align:middle;">`
+      : s.teamB.flag || '';
+    const score = s.scoreA !== null ? `${s.scoreA}-${s.scoreB}` : s.time;
+    const liveStyle = s.live ? `style="color:var(--accent2);"` : '';
+    return `<tr class="${s.today ? 'today-row' : ''}">
+      <td class="schedule-date">${s.date}</td>
+      <td><span class="schedule-group">${s.group}</span></td>
+      <td class="schedule-teams" ${liveStyle}>${flagA} ${nameA} ${score} ${flagB} ${nameB}${s.live ? ' 🔴' : ''}</td>
+      <td class="schedule-venue">${s.venue}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ============ PLAYERS ============
+function renderPlayerFilters(){
+  // Nation filter
+  const nations=[...new Set(players.map(p=>p.team))];
+  const nf=document.getElementById('playerNationFilter');
+  nf.innerHTML=`<button class="filter-btn active" onclick="setPlayerNation('all',this)">${t('all')}</button>`+
+    nations.map(key=>{
+      const team=getTeam(key);
+      return `<button class="filter-btn" onclick="setPlayerNation('${key}',this)">${team.flag} ${teamName(team)}</button>`;
+    }).join('');
+  // Pos filter
+  const pf=document.getElementById('playerPosFilter');
+  pf.innerHTML=['all','FW','MF','DF','GK'].map((pos,i)=>
+    `<button class="filter-btn ${pos==='all'?'active':''}" onclick="setPlayerPos('${pos}',this)">${pos==='all'?t('all'):pos}</button>`
+  ).join('');
+  renderPlayers();
+}
+function setPlayerNation(key,btn){
+  playerNationFilter=key;
+  document.querySelectorAll('#playerNationFilter .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderPlayers();
+}
+function setPlayerPos(pos,btn){
+  playerPosFilter=pos;
+  document.querySelectorAll('#playerPosFilter .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderPlayers();
+}
+function renderPlayers(){
+  let list=[...players];
+  if(playerNationFilter!=='all') list=list.filter(p=>p.team===playerNationFilter);
+  if(playerPosFilter!=='all') list=list.filter(p=>p.pos===playerPosFilter);
+  document.getElementById('playerTbody').innerHTML=list.map((p,i)=>`
+    <tr>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);">${i+1}</td>
+      <td><span>${p.flag}</span> <span style="font-weight:500;">${lang==='ja'?p.name:p.nameEn}</span><div style="font-size:11px;color:var(--muted);">${teamName(getTeam(p.team))}</div></td>
+      <td><span class="badge badge-${p.pos.toLowerCase()}">${p.pos}</span></td>
+      <td style="color:var(--muted);">${p.age}</td>
+      <td><span class="stat-pill ${p.g>=5?'high':p.g>=3?'mid':'low'}">${p.g}</span></td>
+      <td><span class="stat-pill ${p.a>=4?'high':p.a>=2?'mid':'low'}">${p.a}</span></td>
+      <td style="color:var(--muted);font-size:12px;">${p.apps}</td>
+      <td><span class="stat-pill high">${p.rating.toFixed(1)}</span></td>
+    </tr>`).join('');
+}
+
+// ============ STANDINGS ============
+function renderStandingsFilter(){
+  const standingsData = liveStandings || standings;
+  const groups = Object.keys(standingsData).sort();
+  const el = document.getElementById('standingsGroupFilter');
+  el.innerHTML = `<button class="filter-btn active" onclick="setStandingsGroup('all',this)">${t('all')}</button>` +
+    groups.map(g => `<button class="filter-btn" onclick="setStandingsGroup('${g}',this)">Group ${g}</button>`).join('');
+  renderStandings();
+}
+function setStandingsGroup(g,btn){
+  standingsGroupFilter=g;
+  document.querySelectorAll('#standingsGroupFilter .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderStandings();
+}
+function renderStandings(){
+  const standingsData = liveStandings || standings;
+  const groups = standingsGroupFilter === 'all' ? Object.keys(standingsData).sort() : [standingsGroupFilter];
+  const grid = document.getElementById('standingsGrid');
+  grid.style.gridTemplateColumns = groups.length === 1 ? '1fr 1fr' : 'repeat(3,1fr)';
+  grid.innerHTML = groups.map(g => {
+    const rows = [...standingsData[g]].sort((a,b) => b.pts - a.pts || (b.gf-b.ga) - (a.gf-a.ga));
+    const rowsHtml = rows.map((r, i) => {
+      const team = getTeam(r.key);
+      const gd = r.gf - r.ga;
+      const dots = r.results.map(res => `<span class="result-dot r-${res.toLowerCase()}"></span>`).join('');
+      const qualify = i === 1 ? `class="qualify-line"` : '';
+      // ロゴ対応（ライブデータ）
+      const logo = r.logo
+        ? `<img src="${r.logo}" style="width:16px;height:16px;object-fit:contain;">`
+        : r.flag || '';
+      const name = team ? teamName(team) : (r.name || r.key);
+      return `<tr ${qualify}>
+        <td><span class="pos-badge ${i<2?'q':''}">${i+1}</span>${logo} <span style="font-size:12px;">${name}</span></td>
+        <td>${r.w+r.d+r.l}</td>
+        <td>${r.w}</td><td>${r.d}</td><td>${r.l}</td>
+        <td>${r.gf}-${r.ga}</td>
+        <td>${gd>=0?'+'+gd:gd}</td>
+        <td class="pts">${r.pts}</td>
+        <td style="display:flex;gap:2px;align-items:center;justify-content:center;">${dots}</td>
+      </tr>`;
+    }).join('');
+    return `<div class="standing-card">
+      <div class="standing-header"><span>GROUP ${g}</span><span style="font-size:9px;color:var(--muted);">${t('group_stage')}</span></div>
+      <table class="standing-table">
+        <thead><tr><th>${t('th_match')}</th><th>P</th><th>${t('w')}</th><th>${t('d')}</th><th>${t('l')}</th><th>GF-GA</th><th>${t('gd')}</th><th>${t('pts')}</th><th>Form</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>`;
+  }).join('');
+}
+
+// ============ TEAMS ============
+function renderTeamSelector(){
+  const el=document.getElementById('teamSelector');
+  const groups=[...new Set(teams.map(t=>t.group))].sort();
+  el.innerHTML=groups.map(g=>{
+    const gt=teams.filter(t=>t.group===g);
+    const allSel=gt.every(t=>selectedTeams.includes(t.key));
+    const btns=gt.map(tm=>{
+      const idx=selectedTeams.indexOf(tm.key);
+      return `<button class="country-btn ${idx>=0?'s'+idx:''}" onclick="toggleTeam('${tm.key}')">
+        <span class="flag">${tm.flag}</span>${teamName(tm)}
+      </button>`;
+    }).join('');
+    return `<div class="group-section">
+      <div class="group-label-row">
+        <span class="group-label">Group ${g}</span>
+        <button class="select-all-btn" onclick="selectGroup('${g}')">${allSel?t('deselect_group'):t('select_group')}</button>
+      </div>
+      <div class="country-grid">${btns}</div>
+    </div>`;
+  }).join('');
+  const hint=document.getElementById('selectionHint');
+  if(!selectedTeams.length){ hint.textContent=t('select_hint'); return; }
+  const names=selectedTeams.map((k,i)=>`<span style="color:${colors[i]}">${getTeam(k).flag}${teamName(getTeam(k))}</span>`).join(' vs ');
+  hint.innerHTML=`${t('comparing')}: ${names} (${selectedTeams.length}/4 ${t('teams_selected')})`;
+}
+function toggleTeam(key){
+  const idx=selectedTeams.indexOf(key);
+  if(idx>=0) selectedTeams=selectedTeams.filter(k=>k!==key);
+  else{ if(selectedTeams.length>=4) selectedTeams.shift(); selectedTeams.push(key); }
+  renderTeamSelector(); updateRadar(); renderTeamBars(); renderMatchHistory();
+}
+function selectGroup(g){
+  const gkeys=teams.filter(t=>t.group===g).map(t=>t.key);
+  const allSel=gkeys.every(k=>selectedTeams.includes(k));
+  if(allSel) selectedTeams=selectedTeams.filter(k=>!gkeys.includes(k));
+  else selectedTeams=gkeys.slice(0,4);
+  renderTeamSelector(); updateRadar(); renderTeamBars(); renderMatchHistory();
+}
+function updateRadar(){
+  const labels=[t('atk'),t('def'),t('mid'),t('spd'),t('tmw'),t('exp')];
+  const datasets=selectedTeams.map((key,i)=>{
+    const tm=getTeam(key);
+    return{label:tm.flag+' '+teamName(tm),data:[tm.attack,tm.defense,tm.midfield,tm.speed,tm.teamwork,tm.experience],borderColor:colors[i],backgroundColor:colorsBg[i],borderWidth:2,pointBackgroundColor:colors[i],pointRadius:4};
+  });
+  if(radarChart) radarChart.destroy();
+  radarChart=new Chart(document.getElementById('radarChart'),{type:'radar',data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,scales:{r:{min:60,max:100,grid:{color:'rgba(255,255,255,0.07)'},angleLines:{color:'rgba(255,255,255,0.07)'},ticks:{display:false},pointLabels:{color:'#6b7280',font:{size:10,family:'Noto Sans JP'}}}},plugins:{legend:{labels:{color:'#e8eaf0',font:{size:10,family:'Noto Sans JP'},boxWidth:10}}}}});
+}
+function renderTeamBars(){
+  const metrics=[{key:'attack',lk:'atk'},{key:'defense',lk:'def'},{key:'midfield',lk:'mid'},{key:'speed',lk:'spd'},{key:'teamwork',lk:'tmw'},{key:'experience',lk:'exp'}];
+  document.getElementById('teamBars').innerHTML=metrics.map(m=>{
+    const bars=selectedTeams.map((key,i)=>`<div style="height:4px;border-radius:2px;background:${colors[i]};width:${getTeam(key)[m.key]}%;margin-bottom:3px;transition:width 0.8s;opacity:0.85;"></div>`).join('');
+    const vals=selectedTeams.map((key,i)=>`<span style="color:${colors[i]};font-family:'JetBrains Mono',monospace;font-size:11px;">${getTeam(key)[m.key]}</span>`).join('/');
+    return `<div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>${t(m.lk)}</span><span>${vals}</span></div><div style="background:var(--surface2);border-radius:4px;padding:4px 6px;">${bars}</div></div>`;
+  }).join('');
+}
+function renderMatchHistory(){
+  const hist={fra:['W','W','L','W','W'],esp:['W','D','L','W','L'],bra:['W','W','L','W','L'],arg:['L','W','W','W','🏆'],eng:['W','D','W','W','L'],ger:['L','D','W'],jpn:['W','L','W','L'],mar:['D','W','W','W','W','L'],kor:['W','D','L','W','L'],ned:['W','W','D','W','L'],por:['W','W','L','W','W'],ury:['W','D','W','L'],ita:['D','W','L','W'],cro:['D','W','W','W','L']};
+  const histNames={fra:'FRA',esp:'ESP',bra:'BRA',arg:'ARG',eng:'ENG',ger:'GER',jpn:'JPN',mar:'MAR',kor:'KOR',ned:'NED',por:'POR',ury:'URY',ita:'ITA',cro:'CRO'};
+  document.getElementById('matchHistory').innerHTML=selectedTeams.map((key,ci)=>{
+    const tm=getTeam(key);
+    const results=(hist[key]||[]).map(r=>{
+      const rc=r==='W'?'var(--accent)':r==='L'?'var(--accent2)':r==='🏆'?'var(--gold)':'var(--muted)';
+      return `<span style="font-size:11px;padding:3px 9px;border-radius:4px;background:var(--surface2);font-family:'JetBrains Mono',monospace;font-weight:700;color:${rc};">${r}</span>`;
+    }).join('');
+    return `<div style="margin-bottom:10px;"><div style="font-size:12px;color:${colors[ci]};font-weight:500;margin-bottom:6px;">${tm.flag} ${teamName(tm)} — 2022</div><div style="display:flex;gap:5px;flex-wrap:wrap;">${results}</div></div>`;
+  }).join('');
+}
+
+// ============ HEATMAP ============
+function renderHeatmapSelect(){
+  document.getElementById('heatmapSelect').innerHTML=heatmapPlayers.map((p,i)=>
+    `<button class="filter-btn ${i===currentHeatmapPlayer?'active':''}" onclick="selectHeatPlayer(${i},this)">${p.flag} ${lang==='ja'?p.nameJa:p.nameEn}</button>`
+  ).join('');
+  renderHeatmap();
+}
+function selectHeatPlayer(idx,btn){
+  currentHeatmapPlayer=idx;
+  document.querySelectorAll('#heatmapSelect .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderHeatmap();
+}
+function renderHeatmap(){
+  const p=heatmapPlayers[currentHeatmapPlayer];
+  document.getElementById('heatmapLayer').innerHTML=p.zones.map(z=>
+    `<circle cx="${z.x}" cy="${z.y}" r="${z.r}" fill="rgba(0,229,160,${z.o})" filter="url(#blur)"/>`).join('');
+  const sk=[{k:'dribble',lk:'style_dribble'},{k:'shot',lk:'style_shot'},{k:'pass',lk:'style_pass'},{k:'press',lk:'style_press'},{k:'aerial',lk:'style_aerial'},{k:'sprint',lk:'style_sprint'}];
+  document.getElementById('styleMetrics').innerHTML=sk.map(s=>{
+    const v=p.styleData[s.k];
+    const col=v>=90?'var(--accent)':v>=80?'var(--accent3)':'var(--muted)';
+    return `<div style="margin-bottom:9px;"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;"><span>${t(s.lk)}</span><span style="font-family:'JetBrains Mono',monospace;color:${col};font-weight:700;">${v}</span></div><div style="height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;"><div style="height:100%;width:${v}%;background:${col};transition:width 0.8s;"></div></div></div>`;
+  }).join('');
+  if(touchAreaChart) touchAreaChart.destroy();
+  const touchLabels=t('touch_labels');
+  touchAreaChart=new Chart(document.getElementById('touchAreaChart'),{type:'doughnut',data:{labels:touchLabels,datasets:[{data:p.touches,backgroundColor:['rgba(77,159,255,0.7)','rgba(0,229,160,0.5)','rgba(0,229,160,0.8)','rgba(255,107,53,0.8)'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#6b7280',font:{size:10,family:'Noto Sans JP'},boxWidth:8}}}}});
+}
+
+// ============ HISTORY ============
+function renderHistory(){
+  if(historyChart) historyChart.destroy();
+  historyChart=new Chart(document.getElementById('historyChart'),{type:'line',data:{labels:historyData.years,datasets:[{label:t('avg_goals_chart'),data:historyData.avgGoals,borderColor:'rgba(0,229,160,0.9)',backgroundColor:'rgba(0,229,160,0.08)',fill:true,tension:0.4,pointBackgroundColor:'rgba(0,229,160,1)',pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#6b7280',font:{size:9}}},y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#6b7280',font:{size:9}},min:1.5,max:6}},plugins:{legend:{display:false}}}});
+  document.getElementById('championList').innerHTML=champions.map((c,i)=>`
+    <div class="rank-item">
+      <div class="rank-num ${i<3?'top':''}">${i+1}</div>
+      <div style="flex:1;font-size:13px;font-weight:500;">${c.flag} ${c.name[lang]||c.name.en}</div>
+      <div class="rank-val">${c.wins}${t('wins_label')}</div>
+    </div>`).join('');
+  document.getElementById('japanTimeline').innerHTML=japanHistory.map(j=>`
+    <div class="timeline-item">
+      <div class="timeline-year">${j.year}</div>
+      <div class="timeline-result">${j.result[lang]||j.result.en}</div>
+      <div class="timeline-detail">${j.detail[lang]||j.detail.en}</div>
+    </div>`).join('');
+  if(hostChart) hostChart.destroy();
+  hostChart=new Chart(document.getElementById('hostChart'),{type:'bar',data:{labels:['1st','2nd','3rd','4th','QF','R16','GL'],datasets:[{label:t('host_advantage'),data:[6,2,2,1,4,4,3],backgroundColor:'rgba(245,158,11,0.6)',borderColor:'rgba(245,158,11,0.9)',borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{display:false},ticks:{color:'#6b7280',font:{size:10}}},y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#6b7280',font:{size:10}}}},plugins:{legend:{display:false}}}});
+}
+
+// ============ TAB SWITCH ============
+function switchTab(name,btn){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='home') renderHome();
+  if(name==='players') renderPlayerFilters();
+  if(name==='standings'){ renderStandingsFilter(); }
+  if(name==='teams'){ renderTeamSelector(); updateRadar(); renderTeamBars(); renderMatchHistory(); }
+  if(name==='heatmap') renderHeatmapSelect();
+  if(name==='history') renderHistory();
+}
+
+function reRenderAll(){
+  const active=document.querySelector('.tab-content.active');
+  if(!active) return;
+  const id=active.id.replace('tab-','');
+  if(id==='home') renderHome();
+  if(id==='players'){ renderPlayerFilters(); }
+  if(id==='standings'){ renderStandingsFilter(); }
+  if(id==='teams'){ renderTeamSelector(); updateRadar(); renderTeamBars(); renderMatchHistory(); }
+  if(id==='heatmap') renderHeatmapSelect();
+  if(id==='history') renderHistory();
+  applyLang();
+}
+
+// ============ INIT ============
+async function init() {
+  applyLang();
+  renderApiStatusBadge();
+
+  if (CONFIG.USE_LIVE_DATA) {
+    console.log('Live data mode: fetching from API-Football...');
+    try {
+      const [fixtures, standings, topScorers] = await Promise.allSettled([
+        fetchFixtures(),
+        fetchStandings(),
+        fetchTopScorers(),
+      ]);
+      liveFixtures   = fixtures.status   === 'fulfilled' ? fixtures.value   : null;
+      liveStandings  = standings.status  === 'fulfilled' ? standings.value  : null;
+      liveTopScorers = topScorers.status === 'fulfilled' ? topScorers.value : null;
+      console.log('Fixtures:', liveFixtures?.length ?? 'sample');
+      console.log('Standings:', liveStandings ? Object.keys(liveStandings) : 'sample');
+      console.log('TopScorers:', liveTopScorers?.length ?? 'sample');
+    } catch(e) {
+      console.warn('API fetch failed, using sample data:', e);
+    }
+  } else {
+    console.log('Sample data mode — set CONFIG.USE_LIVE_DATA = true after June 11, 2026');
+  }
+
+  renderHome();
+}
+
+init();
+</script>
+</body>
+</html>
